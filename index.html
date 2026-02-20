@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modbus デジタル計装ループ構築 技術検討書 | 西川計測株式会社</title>
+<style>
+  :root {
+    --primary: #1a3a5c;
+    --primary-light: #2563a8;
+    --accent: #e67e22;
+    --accent2: #27ae60;
+    --danger: #c0392b;
+    --warn: #f39c12;
+    --info: #2980b9;
+    --maint: #8e44ad;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --border: #d0d7e3;
+    --text: #1e2a3a;
+    --text-sub: #5a6a7a;
+    --code-bg: #1e2a3a;
+    --code-text: #a8d8a8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  /* ===== HEADER ===== */
+  .doc-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: #fff;
+    padding: 40px 48px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .doc-header::before {
+    content: '';
+    position: absolute;
+    right: -60px; top: -60px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.05);
+  }
+  .doc-header::after {
+    content: '';
+    position: absolute;
+    right: 80px; bottom: -80px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .doc-header .badge {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 3px 12px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  .doc-header h1 {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+  .doc-header .subtitle {
+    font-size: 15px;
+    opacity: 0.85;
+    margin-bottom: 24px;
+  }
+  .doc-meta {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    opacity: 0.8;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    padding-top: 16px;
+  }
+  .doc-meta span strong { opacity: 1; font-weight: 700; }
+
+  /* ===== LAYOUT ===== */
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+  .main-content { padding: 32px 0 64px; }
+
+  /* ===== TOC ===== */
+  .toc-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary-light);
+    border-radius: 8px;
+    padding: 24px 28px;
+    margin-bottom: 32px;
+  }
+  .toc-card h2 { font-size: 15px; color: var(--primary); margin-bottom: 14px; }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 6px 24px;
+  }
+  .toc-grid a {
+    color: var(--primary-light);
+    text-decoration: none;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 0;
+    transition: color 0.2s;
+  }
+  .toc-grid a:hover { color: var(--accent); }
+  .toc-grid a .num {
+    background: var(--primary);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* ===== SECTION ===== */
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .section-header {
+    background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: #fff;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-header .sec-num {
+    background: rgba(255,255,255,0.2);
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .section-header h2 { font-size: 17px; font-weight: 700; }
+  .section-body { padding: 24px 28px; }
+
+  /* ===== SUBSECTION ===== */
+  .subsection { margin-bottom: 28px; }
+  .subsection:last-child { margin-bottom: 0; }
+  .subsection h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
+    margin-bottom: 12px;
+  }
+  .subsection h4 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary-light);
+    margin: 14px 0 8px;
+  }
+
+  /* ===== TABLE ===== */
+  .tbl-wrap { overflow-x: auto; margin: 10px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    background: var(--primary);
+    color: #fff;
+    padding: 9px 12px;
+    text-align: left;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #e8ecf2;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #f7f9fc; }
+  tr:hover td { background: #eef3fb; }
+  td.center, th.center { text-align: center; }
+  td strong { color: var(--primary); }
+  .tag-ok { color: var(--accent2); font-weight: 700; }
+  .tag-ng { color: var(--danger); font-weight: 700; }
+  .tag-warn { color: var(--warn); font-weight: 700; }
+  .tag-na { color: var(--text-sub); }
+  .tag-new {
+    background: #fff3cd;
+    color: #856404;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+  .tag-imp {
+    background: #f8d7da;
+    color: #842029;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+
+  /* ===== CODE BLOCK ===== */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 16px 20px;
+    border-radius: 8px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 10px 0;
+  }
+  code { font-family: 'Consolas', 'Courier New', monospace; }
+  .code-comment { color: #7ec8e3; }
+  .code-key { color: #ffcc66; }
+  .code-val { color: #a8d8a8; }
+
+  /* ===== CALLOUT ===== */
+  .callout {
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 12px 0;
+    font-size: 13px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .callout .icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .callout.danger { background: #fdf0f0; border-left: 4px solid var(--danger); }
+  .callout.warn { background: #fffbf0; border-left: 4px solid var(--warn); }
+  .callout.info { background: #f0f6ff; border-left: 4px solid var(--info); }
+  .callout.success { background: #f0faf4; border-left: 4px solid var(--accent2); }
+  .callout.purple { background: #f8f0ff; border-left: 4px solid var(--maint); }
+
+  /* ===== CARDS GRID ===== */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin: 12px 0; }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    background: #fafbfd;
+  }
+  .card .card-title { font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+  .card .card-val { font-size: 22px; font-weight: 800; color: var(--accent); }
+  .card .card-sub { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+
+  /* ===== NE107 BADGES ===== */
+  .ne107 { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .ne107-badge {
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    min-width: 120px;
+  }
+  .ne107-F { background: #fdf0f0; border: 2px solid var(--danger); color: var(--danger); }
+  .ne107-C { background: #fff8f0; border: 2px solid var(--warn); color: #b7770d; }
+  .ne107-S { background: #f0f6ff; border: 2px solid var(--info); color: var(--info); }
+  .ne107-M { background: #f8f0ff; border: 2px solid var(--maint); color: var(--maint); }
+  .ne107-badge .ne107-sym { font-size: 22px; display: block; margin-bottom: 4px; }
+  .ne107-badge .ne107-name { font-size: 10px; font-weight: 400; display: block; margin-top: 2px; }
+
+  /* ===== WIRING DIAGRAM ===== */
+  .wiring {
+    background: #0d1b2a;
+    color: #e0e8f0;
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: 'Consolas', monospace;
+    font-size: 12.5px;
+    line-height: 1.8;
+    margin: 10px 0;
+    overflow-x: auto;
+  }
+  .wiring .w-yokogawa { color: #66ccff; }
+  .wiring .w-mitsubishi { color: #ff9966; }
+  .wiring .w-wire { color: #aaffaa; }
+  .wiring .w-comment { color: #888; }
+  .wiring .w-warn { color: #ffcc00; font-weight: 700; }
+
+  /* ===== STEP LIST ===== */
+  .steps { counter-reset: step; }
+  .step {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 14px;
+    align-items: flex-start;
+  }
+  .step-num {
+    background: var(--primary-light);
+    color: #fff;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .step-body { flex: 1; }
+  .step-body strong { color: var(--primary); display: block; margin-bottom: 4px; }
+
+  /* ===== COMPARISON ===== */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0; }
+  .compare-box { border-radius: 8px; padding: 16px; }
+  .compare-old { background: #fff5f5; border: 1px solid #f5c6cb; }
+  .compare-new { background: #f0faf4; border: 1px solid #b8dfc8; }
+  .compare-box h4 { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+  .compare-old h4 { color: var(--danger); }
+  .compare-new h4 { color: var(--accent2); }
+  .compare-box ul { padding-left: 16px; font-size: 13px; }
+  .compare-box li { margin-bottom: 4px; }
+
+  /* ===== ARCH DIAGRAM ===== */
+  .arch {
+    background: #0d1b2a;
+    color: #c8d8e8;
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: 'Consolas', monospace;
+    font-size: 12px;
+    line-height: 1.9;
+    overflow-x: auto;
+    margin: 10px 0;
+  }
+  .arch .a-box { color: #66ccff; }
+  .arch .a-line { color: #aaffaa; }
+  .arch .a-label { color: #ffcc66; }
+  .arch .a-addr { color: #ff9966; }
+  .arch .a-comment { color: #7ec8e3; }
+
+  /* ===== FOOTER ===== */
+  .doc-footer {
+    background: var(--primary);
+    color: rgba(255,255,255,0.7);
+    text-align: center;
+    padding: 20px;
+    font-size: 12px;
+    margin-top: 40px;
+  }
+  .doc-footer strong { color: #fff; }
+
+  /* ===== PRINT ===== */
+  @media print {
+    body { background: #fff; }
+    .section { break-inside: avoid; }
+    .doc-header { background: var(--primary) !important; }
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .doc-header { padding: 24px 20px; }
+    .doc-header h1 { font-size: 20px; }
+    .section-body { padding: 16px; }
+    .compare { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<div class="doc-header">
+  <div class="container">
+    <div class="badge">Technical Report</div>
+    <h1>Modbus デジタル計装ループ構築<br>技術検討書</h1>
+    <div class="subtitle">横河電機フィールド機器 × 三菱電機 MELSEC iQ-R/iQ-F 統合システム設計</div>
+    <div class="doc-meta">
+      <span><strong>文書番号：</strong>NKS-MODBUS-2026-001</span>
+      <span><strong>作成日：</strong>2026年2月20日</span>
+      <span><strong>作成：</strong>西川計測株式会社 ソフトウェア開発部</span>
+      <span><strong>版：</strong>Rev. 1.0</span>
+    </div>
+  </div>
+</div>
+
+<div class="container main-content">
+
+<!-- ===== TOC ===== -->
+<div class="toc-card">
+  <h2>目次</h2>
+  <div class="toc-grid">
+    <a href="#s1"><span class="num">1</span>目的と背景</a>
+    <a href="#s2"><span class="num">2</span>システム構成概要</a>
+    <a href="#s3"><span class="num">3</span>対象機器と Modbus 対応状況</a>
+    <a href="#s4"><span class="num">4</span>FLXA402 Modbus 通信仕様の詳細</a>
+    <a href="#s5"><span class="num">5</span>Modbus で見える化できるパラメータ一覧</a>
+    <a href="#s6"><span class="num">6</span>NE107 診断とセンサヘルス監視</a>
+    <a href="#s7"><span class="num">7</span>RS-485 マルチドロップ接続仕様</a>
+    <a href="#s8"><span class="num">8</span>実装時の注意事項（詳細）</a>
+    <a href="#s9"><span class="num">9</span>横河電機 他シリーズとの親和性</a>
+    <a href="#s10"><span class="num">10</span>GX Works3 通信設定（次ステップ）</a>
+    <a href="#s11"><span class="num">11</span>参考資料・リファレンス</a>
+  </div>
+</div>
+
+
+<!-- ===== SECTION 1 ===== -->
+<div class="section" id="s1">
+  <div class="section-header">
+    <div class="sec-num">1</div>
+    <h2>目的と背景</h2>
+  </div>
+  <div class="section-body">
+
+    <div class="subsection">
+      <h3>1.1 課題認識</h3>
+      <p style="margin-bottom:12px;">従来の 4-20mA アナログ計装ループでは、以下の課題が顕在化している。</p>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>課題</th><th>詳細</th><th>影響</th></tr>
+          <tr>
+            <td><strong>線材費用の高騰</strong></td>
+            <td>銅線・シールドケーブルの価格上昇により、1ループあたりの材料費が増大</td>
+            <td>工事コスト増加</td>
+          </tr>
+          <tr>
+            <td><strong>入線作業の工数増大</strong></td>
+            <td>1計器1ループ（2線 or 4線）の個別配線が必要。盤内端子台・中継端子台の物量が膨大</td>
+            <td>施工工数・期間の増加</td>
+          </tr>
+          <tr>
+            <td><strong>診断情報の不可視</strong></td>
+            <td>4-20mA では測定値（PV）のみ伝送。電極汚れ・ガラス膜破損等のセンサヘルス情報は現場でしか確認できない</td>
+            <td>予防保全が困難</td>
+          </tr>
+          <tr>
+            <td><strong>メンテナンス工数</strong></td>
+            <td>異常発生時に現場まで行かないと状態が分からず、対応が遅れる</td>
+            <td>プロセス停止リスク</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>1.2 解決方針</h3>
+      <p style="margin-bottom:12px;"><strong>Modbus RTU（RS-485）/ Modbus TCP によるデジタル計装ループ</strong>を構築し、以下を実現する。</p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <strong>物理量の削減</strong>
+            RS-485 マルチドロップ（最大31台/セグメント）により、1本のツイストペアケーブルで複数計器を接続。ケーブル本数・端子台点数・入線作業を大幅削減。
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <strong>診断情報の見える化</strong>
+            NAMUR NE107 準拠の4分類診断（Failure / Function Check / Out of Specification / Maintenance Required）を中央監視に集約。電極インピーダンス・付着レベル・配管振動等を遠隔監視。
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <strong>中央監視の統合</strong>
+            MELSEC iQ-R を中央監視局とし、現場盤の iQ-F をゲートウェイとして活用。既存の MELSEC 資産を最大限に活用。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>1.3 期待効果（定量比較）</h3>
+      <div class="compare">
+        <div class="compare-box compare-old">
+          <h4>従来方式（4-20mA 個別配線）</h4>
+          <ul>
+            <li>計器10台 → ケーブル10本（個別）</li>
+            <li>芯線数：最低20芯（2芯×10台）</li>
+            <li>端子台：計器数 × 4端子以上</li>
+            <li>AIモジュール：10ch 分必要</li>
+            <li>診断情報：現場確認のみ</li>
+            <li>予防保全：定期点検のみ</li>
+          </ul>
+        </div>
+        <div class="compare-box compare-new">
+          <h4>Modbus デジタル（RS-485 マルチドロップ）</h4>
+          <ul>
+            <li>計器10台 → ケーブル1本（共通バス）</li>
+            <li>芯線数：2芯（A+, B-）+ シールド</li>
+            <li>端子台：共通バス 3端子のみ</li>
+            <li>シリアルユニット：1ポートで対応</li>
+            <li>診断情報：中央監視で一括表示</li>
+            <li>予防保全：Impedance/付着レベルで予測</li>
+          </ul>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-title">ケーブル削減率</div>
+          <div class="card-val">90%</div>
+          <div class="card-sub">10本 → 1本（10台接続時）</div>
+        </div>
+        <div class="card">
+          <div class="card-title">見える化パラメータ数</div>
+          <div class="card-val">10〜50倍</div>
+          <div class="card-sub">機器種別により異なる</div>
+        </div>
+        <div class="card">
+          <div class="card-title">最大接続台数</div>
+          <div class="card-val">31台</div>
+          <div class="card-sub">1 RS-485 セグメントあたり</div>
+        </div>
+        <div class="card">
+          <div class="card-title">スキャン周期（10台）</div>
+          <div class="card-val">約1.5秒</div>
+          <div class="card-sub">9600bps / 1台150ms換算</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== SECTION 2 ===== -->
+<div class="section" id="s2">
+  <div class="section-header">
+    <div class="sec-num">2</div>
+    <h2>システム構成概要</h2>
+  </div>
+  <div class="section-body">
+
+    <div class="subsection">
+      <h3>2.1 全体アーキテクチャ</h3>
+      <div class="arch">
+<span class="a-comment">┌─────────────────────────────────────────────────────────────────────┐</span>
+<span class="a-comment">│                         【中央監視室】                               │</span>
+<span class="a-comment">│</span>  <span class="a-box">┌──────────────────────────────────────────────────────────────┐</span>  <span class="a-comment">│</span>
+<span class="a-comment">│</span>  <span class="a-box">│  MELSEC iQ-R                                                 │</span>  <span class="a-comment">│</span>
+<span class="a-comment">│</span>  <span class="a-box">│  ┌──────────┐  ┌──────────┐  ┌──────────────────────────┐  │</span>  <span class="a-comment">│</span>
+<span class="a-comment">│</span>  <span class="a-box">│  │ RJ71C24  │  │ RJ71EN71 │  │  CC-Link IE Field マスタ  │  │</span>  <span class="a-comment">│</span>
+<span class="a-comment">│</span>  <span class="a-box">│  │ Modbus   │  │ Modbus   │  │  (CC-Link IE Field Basic) │  │</span>  <span class="a-comment">│</span>
+<span class="a-comment">│</span>  <span class="a-box">│  │ RTU マスタ│  │ TCP マスタ│  │                          │  │</span>  <span class="a-comment">│</span>
+<span class="a-comment">│</span>  <span class="a-box">└──┬───────────┴──┬───────────┴──┬───────────────────────────┘  │</span>  <span class="a-comment">│</span>
+<span class="a-comment">│</span>  <span class="a-box">└──────────────────────────────────────────────────────────────┘</span>  <span class="a-comment">│</span>
+<span class="a-comment">└──────────────┬──────────────────────┬──────────────────────┬────────┘</span>
+               <span class="a-line">│</span>                      <span class="a-line">│</span>                      <span class="a-line">│</span>
+        <span class="a-label">RS-485 直結</span>           <span class="a-label">Ethernet</span>          <span class="a-label">CC-Link IE</span>
+       <span class="a-label">Modbus RTU</span>          <span class="a-label">Modbus TCP</span>        <span class="a-label">Field Basic</span>
+               <span class="a-line">│</span>                      <span class="a-line">│</span>                      <span class="a-line">│</span>
+<span class="a-comment">┌──────────────┴──────┐  ┌───────────┴──────┐  ┌───────────┴──────────┐</span>
+<span class="a-comment">│   【現場盤 A】       │  │  【GA10 PC】      │  │  【現場盤 B】         │</span>
+<span class="a-comment">│  MELSEC iQ-F        │  │  データロギング    │  │  MELSEC iQ-F         │</span>
+<span class="a-comment">│  FX5-485ADP         │  │  ソフトウェア      │  │  FX5-485ADP          │</span>
+<span class="a-comment">└──────────┬──────────┘  └──────────────────┘  └──────────┬───────────┘</span>
+           <span class="a-line">│</span>                                                    <span class="a-line">│</span>
+    <span class="a-label">RS-485 バス（最大31台）</span>                        <span class="a-label">RS-485 バス（最大31台）</span>
+           <span class="a-line">│</span>                                                    <span class="a-line">│</span>
+  <span class="a-line">┌─────────┼─────────┬─────────┐</span>          <span class="a-line">┌──────────┼──────────┐</span>
+  <span class="a-line">│</span>         <span class="a-line">│</span>         <span class="a-line">│</span>         <span class="a-line">│</span>          <span class="a-line">│</span>          <span class="a-line">│</span>          <span class="a-line">│</span>
+<span class="a-addr">[FLXA402]</span> <span class="a-addr">[AXG]</span>  <span class="a-addr">[VY]</span>  <span class="a-addr">[UTAdv]</span>     <span class="a-addr">[FLXA402]</span> <span class="a-addr">[YS1700]</span> <span class="a-addr">[AXG]</span>
+<span class="a-addr"> Addr:1</span>  <span class="a-addr">Addr:2</span> <span class="a-addr">Addr:3</span> <span class="a-addr">Addr:4</span>      <span class="a-addr"> Addr:1</span>   <span class="a-addr">Addr:2</span>   <span class="a-addr">Addr:3</span>
+<span class="a-comment"> pH計    流量計  流量計  調節計       DO計     調節計    流量計</span>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>2.2 通信方式の選択</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>方式</th><th>プロトコル</th><th>物理層</th><th>主な用途</th><th>特徴</th></tr>
+          <tr>
+            <td><strong>Modbus RTU</strong></td>
+            <td>シリアル（バイナリ）</td>
+            <td>RS-485（2線半二重）</td>
+            <td>現場計器 → 現場盤 iQ-F</td>
+            <td>低コスト・長距離・マルチドロップ対応</td>
+          </tr>
+          <tr>
+            <td><strong>Modbus TCP</strong></td>
+            <td>TCP/IP</td>
+            <td>10/100BASE-T Ethernet</td>
+            <td>現場盤 iQ-F → 中央 iQ-R、または計器直結</td>
+            <td>高速・既存 LAN 活用可能</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>2.3 使用ユニット一覧</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>設置位置</th><th>ユニット型式</th><th>役割</th><th>備考</th></tr>
+          <tr>
+            <td>中央監視</td>
+            <td><strong>RJ71C24</strong>（シリアル通信ユニット）</td>
+            <td>Modbus RTU マスタ</td>
+            <td>CH2 が RS-422/485 対応。MODBUS 交信機能内蔵</td>
+          </tr>
+          <tr>
+            <td>中央監視</td>
+            <td><strong>RJ71EN71</strong>（Ethernet ユニット）</td>
+            <td>Modbus TCP マスタ / 簡易デバイス通信</td>
+            <td>e-F@ctory Alliance 対応</td>
+          </tr>
+          <tr>
+            <td>現場盤</td>
+            <td><strong>FX5-485ADP</strong></td>
+            <td>RS-485 通信アダプタ（iQ-F 用）</td>
+            <td>FX5U/FX5UC に装着</td>
+          </tr>
+          <tr>
+            <td>現場盤</td>
+            <td><strong>FX5U 内蔵 RS-485</strong></td>
+            <td>本体内蔵ポート利用</td>
+            <td>追加ユニット不要</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== SECTION 3 ===== -->
+<div class="section" id="s3">
+  <div class="section-header">
+    <div class="sec-num">3</div>
+    <h2>対象機器と Modbus 対応状況</h2>
+  </div>
+  <div class="section-body">
+
+    <div class="subsection">
+      <h3>3.1 横河電機フィールド機器</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>機器種別</th><th>型式</th><th class="center">Modbus RTU</th><th class="center">Modbus TCP</th><th>形名コード</th><th>備考</th></tr>
+          <tr>
+            <td>4線式液分析計</td>
+            <td><strong>FLXA402</strong></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td>-R（RTU）/ -E（TCP）</td>
+            <td>pH/ORP/SC/ISC/DO。スレーブ専用。RS485 と Ethernet は排他選択</td>
+          </tr>
+          <tr>
+            <td>一体型電磁流量計</td>
+            <td><strong>AXG / AXW</strong></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td>仕様コードで選択</td>
+            <td>電極付着診断（Level 1-4）あり。GOT 動作確認済み</td>
+          </tr>
+          <tr>
+            <td>渦流量計</td>
+            <td><strong>VYシリーズ</strong></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-na">—</span></td>
+            <td>通信コード M0</td>
+            <td>配管振動診断あり。<strong>最大 19200bps</strong>（混在時注意）</td>
+          </tr>
+          <tr>
+            <td>調節計</td>
+            <td><strong>UTAdvanced</strong></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td>RS-485 オプション</td>
+            <td>8点アラーム・ヒータ断線検知（CT入力）。GOT 動作確認済み</td>
+          </tr>
+          <tr>
+            <td>データロギング</td>
+            <td><strong>GA10</strong></td>
+            <td class="center"><span class="tag-warn">△</span></td>
+            <td class="center"><span class="tag-warn">△</span></td>
+            <td>—</td>
+            <td>Modbus <strong>マスタ</strong>として動作。MELSEC と同一バス不可</td>
+          </tr>
+          <tr>
+            <td>温調計</td>
+            <td><strong>UTシリーズ</strong>（UT55A/UT52A等）</td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-na">—</span></td>
+            <td>RS-485 オプション</td>
+            <td>31台/バス。GOT 動作確認済み</td>
+          </tr>
+          <tr>
+            <td>シングルループコントローラ</td>
+            <td><strong>YSシリーズ</strong>（YS1700/YS1500等）</td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-na">—</span></td>
+            <td>/A31 オプション</td>
+            <td>32台/バス。GOT1000/2000 動作確認済み</td>
+          </tr>
+          <tr>
+            <td>プロセスコントローラ</td>
+            <td><strong>FAM3 / STARDOM</strong></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td>NFLR121 モジュール</td>
+            <td>マスタ/スレーブ両対応。中間ゲートウェイとして活用可能</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>3.2 三菱電機 MELSEC シリーズ（Modbus マスタ）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>シリーズ</th><th>ユニット</th><th class="center">Modbus RTU</th><th class="center">Modbus TCP</th><th>備考</th></tr>
+          <tr>
+            <td><strong>iQ-R</strong></td>
+            <td>RJ71C24</td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-na">—</span></td>
+            <td>定型データ通信機能。CH2 が RS-422/485</td>
+          </tr>
+          <tr>
+            <td><strong>iQ-R</strong></td>
+            <td>RJ71EN71</td>
+            <td class="center"><span class="tag-na">—</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td>簡易デバイス通信機能</td>
+          </tr>
+          <tr>
+            <td><strong>iQ-F</strong></td>
+            <td>FX5U（内蔵 RS-485）</td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-na">—</span></td>
+            <td>本体内蔵ポート。追加ユニット不要</td>
+          </tr>
+          <tr>
+            <td><strong>iQ-F</strong></td>
+            <td>FX5U + FX5-485ADP</td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-na">—</span></td>
+            <td>アダプタ追加で RS-485 ポート増設</td>
+          </tr>
+          <tr>
+            <td><strong>Q シリーズ</strong></td>
+            <td>QJ71C24N</td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-na">—</span></td>
+            <td>従来機種。既設システムとの互換性あり</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== SECTION 4 ===== -->
+<div class="section" id="s4">
+  <div class="section-header">
+    <div class="sec-num">4</div>
+    <h2>FLXA402 Modbus 通信仕様の詳細</h2>
+  </div>
+  <div class="section-body">
+
+    <div class="subsection">
+      <h3>4.1 通信パラメータ</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>パラメータ</th><th>設定範囲</th><th>初期値</th><th>推奨値</th></tr>
+          <tr><td>変換器アドレス</td><td>1 ～ 247</td><td>1</td><td>現場設計による</td></tr>
+          <tr><td>伝送速度</td><td>9600 / 38400 / 115200 bps</td><td>9600 bps</td><td><strong>9600 bps</strong>（混在時は全機器の最低速度に合わせる）</td></tr>
+          <tr><td>パリティ</td><td>偶数 / 奇数 / なし</td><td>偶数</td><td><strong>偶数（Even）</strong></td></tr>
+          <tr><td>データビット</td><td>8 bit（固定）</td><td>8 bit</td><td>8 bit</td></tr>
+          <tr><td>ストップビット</td><td>1bit（偶数/奇数時）/ 2bit（なし時）</td><td>自動</td><td><strong>1 bit</strong>（偶数パリティ使用時）</td></tr>
+          <tr><td>Ethernet ポート</td><td>TCP 502（固定）</td><td>—</td><td>502</td></tr>
+          <tr><td>最大マスタ数</td><td>RS485: 1台 / Ethernet: 2台</td><td>—</td><td>—</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>4.2 サポート Function Code</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>FC</th><th>機能</th><th>用途</th><th class="center">読出</th><th class="center">書込</th></tr>
+          <tr><td><code>0x01</code></td><td>Read Coils</td><td>コイル読出し</td><td class="center"><span class="tag-ok">○</span></td><td class="center">—</td></tr>
+          <tr><td><code>0x03</code></td><td>Read Holding Registers</td><td>設定値読出し（HR）</td><td class="center"><span class="tag-ok">○</span></td><td class="center">—</td></tr>
+          <tr><td><code>0x04</code></td><td>Read Input Registers</td><td><strong>測定値・診断値読出し（主用途）</strong></td><td class="center"><span class="tag-ok">○</span></td><td class="center">—</td></tr>
+          <tr><td><code>0x05</code></td><td>Write Single Coil</td><td>コイル書込み（洗浄起動等）</td><td class="center">—</td><td class="center"><span class="tag-ok">○</span></td></tr>
+          <tr><td><code>0x06</code></td><td>Write Single Register</td><td>設定値書込み</td><td class="center">—</td><td class="center"><span class="tag-ok">○</span></td></tr>
+          <tr><td><code>0x0F</code></td><td>Write Multiple Coils</td><td>複数コイル書込み</td><td class="center">—</td><td class="center"><span class="tag-ok">○</span></td></tr>
+          <tr><td><code>0x10</code></td><td>Write Multiple Registers</td><td>複数設定値書込み</td><td class="center">—</td><td class="center"><span class="tag-ok">○</span></td></tr>
+          <tr><td><code>0x2B</code></td><td>Read Device Identification</td><td>機器識別情報</td><td class="center"><span class="tag-ok">○</span></td><td class="center">—</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>4.3 データ型とバイトオーダー</h3>
+      <div class="callout warn">
+        <span class="icon">⚠️</span>
+        <div><strong>重要：</strong>横河電機は <strong>Big Endian（AB CD 順）</strong>を採用。MELSEC 側の Modbus マスタ設定で「ワードスワップ：なし」とすること。設定を誤ると float 値が正しく読み出せない。</div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>データ型</th><th>サイズ</th><th>レジスタ数</th><th>バイトオーダー</th><th>例</th></tr>
+          <tr><td><code>float</code></td><td>32 bit</td><td>2</td><td><strong>Big Endian</strong></td><td>pH値、温度、Impedance 等</td></tr>
+          <tr><td><code>int16</code></td><td>16 bit</td><td>1</td><td>—</td><td>単位コード等</td></tr>
+          <tr><td><code>uint16</code></td><td>16 bit</td><td>1</td><td>—</td><td>ステータスビットフィールド</td></tr>
+          <tr><td><code>uint32</code></td><td>32 bit</td><td>2</td><td>Big Endian</td><td>積算値等</td></tr>
+          <tr><td><code>bit fields</code></td><td>16 bit</td><td>1</td><td>ビット単位割付</td><td>NE107 診断フラグ、エラーフラグ</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>4.4 通信タイミング制約</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>項目</th><th>値</th><th>備考</th></tr>
+          <tr><td>Input Register レスポンス時間</td><td>≦ 50 ms</td><td>測定値読出し（FC 0x04）</td></tr>
+          <tr><td>Holding Register レスポンス時間</td><td>≦ 100 ms</td><td>設定値読出し（FC 0x03）</td></tr>
+          <tr><td>次リクエストまでの待ち時間</td><td><strong>≧ 100 ms</strong></td><td>レスポンス受信完了後。これを下回るとエラーが発生する場合あり</td></tr>
+          <tr><td>Input Register 更新周期</td><td>500 ms</td><td>500ms 周期での Read を推奨</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>4.5 レジスタマップ概要</h3>
+      <h4>Input Register (IR) — 読出し専用（FC 0x04）</h4>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>アドレス範囲</th><th>カテゴリ</th><th>主な内容</th></tr>
+          <tr><td>0 ～ 7</td><td>ステータス情報</td><td>機器状態、NE107 分類（F/C/S/M）</td></tr>
+          <tr><td>8 ～ 30</td><td>入出力情報</td><td>mA 出力値、接点状態</td></tr>
+          <tr><td>31 ～ 42</td><td>HART 情報</td><td>HART 関連パラメータ</td></tr>
+          <tr><td>43 ～ 88</td><td>複数検出器の演算</td><td>差分・平均・比率演算結果</td></tr>
+          <tr><td><strong>500 ～ 507</strong></td><td><strong>変換器エラー</strong></td><td><strong>NE107 4分類のエラービット（F/C/S/M）</strong></td></tr>
+          <tr><td><strong>1000 ～ 1063</strong></td><td><strong>検出器1-1 測定値</strong></td><td><strong>pH/ORP/SC/ISC/DO（接続種別による）</strong></td></tr>
+          <tr><td>1100 ～ 1163</td><td>検出器1-2 測定値</td><td>同上</td></tr>
+          <tr><td>1200 ～ 1263</td><td>検出器1-3 測定値</td><td>同上</td></tr>
+          <tr><td>1300 ～ 1363</td><td>検出器1-4 測定値</td><td>同上</td></tr>
+          <tr><td>1400 ～ 1463</td><td>検出器2-1 測定値</td><td>同上</td></tr>
+        </table>
+      </div>
+      <h4>Holding Register (HR) — 読書き可能（FC 0x03 / 0x06 / 0x10）</h4>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>アドレス範囲</th><th>カテゴリ</th><th>主な内容</th></tr>
+          <tr><td>0 ～</td><td>エラー設定</td><td>NE107 分類の bit 割付設定（変更可能）</td></tr>
+          <tr><td>1000 ～</td><td>電流出力設定</td><td>mA 出力のレンジ・スケーリング</td></tr>
+          <tr><td>1500 ～</td><td>接点出力設定</td><td>警報・洗浄の接点出力設定</td></tr>
+          <tr><td>1700 ～</td><td>電流入力設定</td><td>mA 入力のレンジ設定</td></tr>
+          <tr><td>1800 ～</td><td>接点入力設定</td><td>接点入力の機能設定</td></tr>
+          <tr><td>2100 ～</td><td>MODBUS 設定</td><td>通信パラメータ（アドレス・速度・パリティ）</td></tr>
+          <tr><td>3000 ～</td><td>画面表示設定</td><td>ローカル表示の設定</td></tr>
+          <tr><td>4200 ～</td><td>MODBUS 固有</td><td>パスワード、シミュレート</td></tr>
+          <tr><td>5000 ～ 5199</td><td>ユーザメモ</td><td>任意データ保存領域（200 レジスタ）</td></tr>
+          <tr><td>10000 ～</td><td>mA シミュレート</td><td>電流出力の模擬出力（ループチェック用）</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== SECTION 5 ===== -->
+<div class="section" id="s5">
+  <div class="section-header">
+    <div class="sec-num">5</div>
+    <h2>Modbus で見える化できるパラメータ一覧</h2>
+  </div>
+  <div class="section-body">
+
+    <!-- 5.1 FLXA402 -->
+    <div class="subsection">
+      <h3>5.1 FLXA402（4線式液分析計）</h3>
+      <h4>pH / ORP 検出器（Input Register 相対アドレス）</h4>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>相対アドレス</th><th>パラメータ</th><th>データ型</th><th>単位</th><th class="center">4-20mA 取得</th><th>活用方法</th></tr>
+          <tr><td>0</td><td>機器故障（NE107 F）</td><td>uint16 bit</td><td>—</td><td class="center"><span class="tag-ng">不可</span></td><td>即時アラーム発報</td></tr>
+          <tr><td>1</td><td>検出器ステータス</td><td>uint16 bit</td><td>—</td><td class="center"><span class="tag-ng">不可</span></td><td>検出器接続状態監視</td></tr>
+          <tr><td>2</td><td>測定エラー</td><td>uint16 bit</td><td>—</td><td class="center"><span class="tag-ng">不可</span></td><td>Impedance 異常検知</td></tr>
+          <tr><td>3</td><td>機器ステータス</td><td>uint16 bit</td><td>—</td><td class="center"><span class="tag-ng">不可</span></td><td>SENCOM 通信状態</td></tr>
+          <tr><td>4, 5</td><td>温度</td><td>float</td><td>℃ / ℉</td><td class="center"><span class="tag-warn">△</span></td><td>プロセス温度監視（別ループ不要に）</td></tr>
+          <tr><td>6, 7</td><td><strong>pH 値</strong></td><td>float</td><td>pH</td><td class="center"><span class="tag-ok">○</span></td><td>主測定値（PV 相当）</td></tr>
+          <tr><td>8, 9</td><td><strong>ORP</strong></td><td>float</td><td>mV</td><td class="center"><span class="tag-warn">△</span></td><td>酸化還元電位（別ループ不要に）</td></tr>
+          <tr><td>10, 11</td><td>rH</td><td>float</td><td>—</td><td class="center"><span class="tag-ng">不可</span></td><td>還元水素指数</td></tr>
+          <tr><td>16, 17</td><td><strong>Impedance 1（ガラス電極）</strong><span class="tag-new">予防保全</span></td><td>float</td><td>Ω</td><td class="center"><span class="tag-ng">不可</span></td><td>ガラス膜劣化・破損の予兆検知。経時トレンドで交換時期を予測</td></tr>
+          <tr><td>18, 19</td><td><strong>Impedance 2（比較電極）</strong><span class="tag-new">予防保全</span></td><td>float</td><td>Ω</td><td class="center"><span class="tag-ng">不可</span></td><td>液絡部目詰まり・比較電極汚れの検知</td></tr>
+          <tr><td>20, 21</td><td><strong>不斉電位</strong></td><td>float</td><td>mV</td><td class="center"><span class="tag-ng">不可</span></td><td>電極の校正状態確認</td></tr>
+          <tr><td>22, 23</td><td><strong>スロープ</strong></td><td>float</td><td>%</td><td class="center"><span class="tag-ng">不可</span></td><td>電極感度の経時変化監視</td></tr>
+        </table>
+      </div>
+
+      <h4>導電率（SC）検出器</h4>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>相対アドレス</th><th>パラメータ</th><th>データ型</th><th class="center">4-20mA 取得</th><th>活用方法</th></tr>
+          <tr><td>0 ～ 3</td><td>機器故障/ステータス/エラー</td><td>uint16 bit</td><td class="center"><span class="tag-ng">不可</span></td><td>NE107 診断</td></tr>
+          <tr><td>4, 5</td><td>温度</td><td>float</td><td class="center"><span class="tag-warn">△</span></td><td>温度補正確認</td></tr>
+          <tr><td>6, 7</td><td><strong>導電率1</strong></td><td>float</td><td class="center"><span class="tag-ok">○</span></td><td>主測定値</td></tr>
+          <tr><td>8, 9</td><td>導電率2</td><td>float</td><td class="center"><span class="tag-warn">△</span></td><td>2系統測定</td></tr>
+          <tr><td>20, 21</td><td><strong>測定抵抗値</strong><span class="tag-new">予防保全</span></td><td>float</td><td class="center"><span class="tag-ng">不可</span></td><td>セル汚れ・劣化の検知</td></tr>
+          <tr><td>22, 23</td><td><strong>セル定数</strong></td><td>float</td><td class="center"><span class="tag-ng">不可</span></td><td>校正状態の確認</td></tr>
+        </table>
+      </div>
+
+      <h4>溶存酸素（DO）検出器</h4>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>相対アドレス</th><th>パラメータ</th><th>データ型</th><th class="center">4-20mA 取得</th><th>活用方法</th></tr>
+          <tr><td>0 ～ 3</td><td>機器故障/ステータス/エラー</td><td>uint16 bit</td><td class="center"><span class="tag-ng">不可</span></td><td>NE107 診断</td></tr>
+          <tr><td>4, 5</td><td>温度</td><td>float</td><td class="center"><span class="tag-warn">△</span></td><td>温度補正確認</td></tr>
+          <tr><td>6, 7</td><td><strong>溶存酸素濃度</strong></td><td>float</td><td class="center"><span class="tag-ok">○</span></td><td>主測定値</td></tr>
+          <tr><td>10, 11</td><td><strong>電流測定値（センサ電流）</strong><span class="tag-new">予防保全</span></td><td>float (nA)</td><td class="center"><span class="tag-ng">不可</span></td><td>膜の劣化・汚れによる電流低下を検知</td></tr>
+          <tr><td>12, 13</td><td>圧力</td><td>float</td><td class="center"><span class="tag-ng">不可</span></td><td>圧力補正確認</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- 5.2 AXG -->
+    <div class="subsection">
+      <h3>5.2 AXG / AXW（一体型電磁流量計 ADMAG TI シリーズ）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>Modbus アドレス</th><th>パラメータ</th><th>データ型</th><th class="center">4-20mA 取得</th><th>活用方法</th></tr>
+          <tr><td>IR 0, 1</td><td><strong>瞬時流量</strong></td><td>float</td><td class="center"><span class="tag-ok">○</span></td><td>主測定値（PV 相当）</td></tr>
+          <tr><td>IR 2, 3</td><td><strong>流速</strong></td><td>float (m/s)</td><td class="center"><span class="tag-ng">不可</span></td><td>配管内流速の直接監視</td></tr>
+          <tr><td>IR 4, 5</td><td><strong>積算流量（正方向）</strong></td><td>float</td><td class="center"><span class="tag-warn">△</span></td><td>使用量管理（パルス出力不要に）</td></tr>
+          <tr><td>IR 6, 7</td><td><strong>積算流量（逆方向）</strong></td><td>float</td><td class="center"><span class="tag-ng">不可</span></td><td>逆流量の監視</td></tr>
+          <tr><td>IR 8, 9</td><td><strong>流体導電率</strong><span class="tag-new">水質監視</span></td><td>float</td><td class="center"><span class="tag-ng">不可</span></td><td>水質変化の早期検知（上水道の原水変化等）</td></tr>
+          <tr><td>IR 10</td><td><strong>電極付着レベル（Level 0-4）</strong><span class="tag-new">予防保全</span></td><td>uint16</td><td class="center"><span class="tag-ng">不可</span></td><td>電極清掃時期の予測。定期清掃 → 状態基準保全（CBM）へ移行</td></tr>
+          <tr><td>IR 11</td><td><strong>空管検出</strong></td><td>uint16</td><td class="center"><span class="tag-warn">△</span></td><td>ポンプ空運転防止・エア噛み検知</td></tr>
+          <tr><td>IR 12, 13</td><td><strong>励磁電流</strong><span class="tag-new">予防保全</span></td><td>float</td><td class="center"><span class="tag-ng">不可</span></td><td>励磁コイルの健全性指標</td></tr>
+          <tr><td>IR 14</td><td><strong>NE107 ステータス</strong></td><td>uint16 bit</td><td class="center"><span class="tag-ng">不可</span></td><td>F/C/S/M 4分類の一括取得</td></tr>
+        </table>
+      </div>
+      <div class="callout info">
+        <span class="icon">ℹ️</span>
+        <div>
+          <strong>電極付着レベルの詳細：</strong><br>
+          Level 0: 正常 ／ Level 1: 軽度付着（清掃推奨・M） ／ Level 2: 中度付着（清掃必要・S） ／ Level 3: 重度付着（精度低下・F警告） ／ Level 4: 異常（即時対応・F）<br>
+          従来は現場での目視確認が必要だったものを、中央監視から遠隔で確認可能。
+        </div>
+      </div>
+    </div>
+
+    <!-- 5.3 VY -->
+    <div class="subsection">
+      <h3>5.3 VY シリーズ（渦流量計）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>Modbus アドレス</th><th>パラメータ</th><th>データ型</th><th class="center">4-20mA 取得</th><th>活用方法</th></tr>
+          <tr><td>IR 0, 1</td><td><strong>瞬時流量（体積）</strong></td><td>float</td><td class="center"><span class="tag-ok">○</span></td><td>主測定値（PV 相当）</td></tr>
+          <tr><td>IR 2, 3</td><td><strong>瞬時流量（質量）</strong></td><td>float</td><td class="center"><span class="tag-warn">△</span></td><td>密度補正後の質量流量</td></tr>
+          <tr><td>IR 4, 5</td><td><strong>積算流量</strong></td><td>float</td><td class="center"><span class="tag-warn">△</span></td><td>使用量管理</td></tr>
+          <tr><td>IR 6, 7</td><td><strong>プロセス温度</strong></td><td>float</td><td class="center"><span class="tag-ng">不可</span></td><td>内蔵温度センサ（別ループ不要に）</td></tr>
+          <tr><td>IR 8, 9</td><td><strong>プロセス圧力</strong></td><td>float</td><td class="center"><span class="tag-ng">不可</span></td><td>外部圧力入力値の確認</td></tr>
+          <tr><td>IR 10, 11</td><td><strong>演算密度</strong></td><td>float</td><td class="center"><span class="tag-ng">不可</span></td><td>温度・圧力から算出した流体密度</td></tr>
+          <tr><td>IR 12</td><td><strong>配管振動レベル</strong><span class="tag-new">予防保全</span></td><td>uint16</td><td class="center"><span class="tag-ng">不可</span></td><td>配管支持の緩み・ポンプ異常の早期検知。誤計測防止</td></tr>
+          <tr><td>IR 13</td><td><strong>S/N 比</strong></td><td>uint16</td><td class="center"><span class="tag-ng">不可</span></td><td>信号品質の監視</td></tr>
+          <tr><td>IR 14</td><td><strong>NE107 ステータス</strong></td><td>uint16 bit</td><td class="center"><span class="tag-ng">不可</span></td><td>F/C/S/M 4分類の一括取得</td></tr>
+        </table>
+      </div>
+      <div class="callout warn">
+        <span class="icon">⚠️</span>
+        <div><strong>VY シリーズの速度制限：</strong>最大 <strong>19200 bps</strong>。同一バスに FLXA402（最大 115200 bps）や AXG（最大 115200 bps）と混在させる場合、全機器を <strong>19200 bps 以下</strong>に統一すること。</div>
+      </div>
+    </div>
+
+    <!-- 5.4 UTAdvanced -->
+    <div class="subsection">
+      <h3>5.4 UTAdvanced（調節計）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>Modbus アドレス</th><th>パラメータ</th><th>データ型</th><th class="center">4-20mA 取得</th><th>活用方法</th></tr>
+          <tr><td>HR 0, 1</td><td><strong>PV（プロセス値）</strong></td><td>float</td><td class="center"><span class="tag-ok">○</span></td><td>主測定値</td></tr>
+          <tr><td>HR 2, 3</td><td><strong>SP（設定値）</strong></td><td>float</td><td class="center"><span class="tag-warn">△</span></td><td>目標値の遠隔確認・変更</td></tr>
+          <tr><td>HR 4, 5</td><td><strong>OUT（操作出力）</strong></td><td>float (%)</td><td class="center"><span class="tag-warn">△</span></td><td>制御出力の監視</td></tr>
+          <tr><td>HR 6</td><td><strong>動作モード</strong></td><td>uint16</td><td class="center"><span class="tag-ng">不可</span></td><td>AUTO/MAN/CAS の遠隔確認・切替</td></tr>
+          <tr><td>HR 7, 8</td><td><strong>アラーム1, 2 状態</strong></td><td>uint16 bit</td><td class="center"><span class="tag-warn">△</span></td><td>接点出力で代替可能だが Modbus で詳細取得</td></tr>
+          <tr><td>HR 9, 10</td><td><strong>アラーム3, 4 状態</strong><span class="tag-new">Modbus のみ</span></td><td>uint16 bit</td><td class="center"><span class="tag-ng">不可</span></td><td>接点出力では取得不可</td></tr>
+          <tr><td>HR 11 ～ 14</td><td><strong>アラーム5 ～ 8 状態</strong><span class="tag-new">Modbus のみ</span></td><td>uint16 bit</td><td class="center"><span class="tag-ng">不可</span></td><td><strong>8点全アラームを一括取得</strong></td></tr>
+          <tr><td>HR 20</td><td><strong>ヒータ断線検出（CT）</strong><span class="tag-imp">重要</span></td><td>uint16</td><td class="center"><span class="tag-ng">不可</span></td><td>ヒータ断線の即時検知。プロセス停止防止</td></tr>
+          <tr><td>HR 21</td><td><strong>ループ異常検出</strong></td><td>uint16</td><td class="center"><span class="tag-ng">不可</span></td><td>センサ断線・出力異常の検知</td></tr>
+          <tr><td>HR 22, 23</td><td><strong>CT 値（ヒータ電流実測値）</strong><span class="tag-new">予防保全</span></td><td>float (A)</td><td class="center"><span class="tag-ng">不可</span></td><td>ヒータ電流のトレンドで劣化傾向を把握</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- 見える化比較 -->
+    <div class="subsection">
+      <h3>5.5 見える化パラメータ数の比較</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>機器</th><th>従来（4-20mA）</th><th>Modbus 通信</th><th>増加倍率</th><th>主な追加情報</th></tr>
+          <tr>
+            <td><strong>AXG 電磁流量計</strong></td>
+            <td>1 ～ 2 値</td>
+            <td><strong>30 値以上</strong></td>
+            <td><strong>約15倍</strong></td>
+            <td>電極付着レベル・空管検出・導電率・励磁電流</td>
+          </tr>
+          <tr>
+            <td><strong>VY 渦流量計</strong></td>
+            <td>1 ～ 2 値</td>
+            <td><strong>20 値以上</strong></td>
+            <td><strong>約10倍</strong></td>
+            <td>配管振動・温度・圧力・密度・S/N 比</td>
+          </tr>
+          <tr>
+            <td><strong>UTAdvanced</strong></td>
+            <td>1 値（PV のみ）</td>
+            <td><strong>50 値以上</strong></td>
+            <td><strong>約50倍</strong></td>
+            <td>8点アラーム・ヒータ断線・CT 値・PID パラメータ</td>
+          </tr>
+          <tr>
+            <td><strong>FLXA402</strong></td>
+            <td>1 ～ 2 値</td>
+            <td><strong>20 値以上</strong></td>
+            <td><strong>約10倍</strong></td>
+            <td>Impedance 1/2・不斉電位・スロープ・NE107 診断</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== SECTION 6 ===== -->
+<div class="section" id="s6">
+  <div class="section-header">
+    <div class="sec-num">6</div>
+    <h2>NE107 診断とセンサヘルス監視</h2>
+  </div>
+  <div class="section-body">
+
+    <div class="subsection">
+      <h3>6.1 NAMUR NE107 4分類の概要</h3>
+      <p style="margin-bottom:14px;">NAMUR NE107 は、フィールド機器の診断情報を4つのカテゴリに分類する国際標準。横河電機の Modbus 対応機器はすべてこの規格に準拠している。</p>
+      <div class="ne107">
+        <div class="ne107-badge ne107-F">
+          <span class="ne107-sym">⛔</span>
+          <strong>F</strong>
+          <span class="ne107-name">Failure（故障）</span>
+          <div style="font-size:11px;margin-top:6px;font-weight:400;">機器故障。出力信号が異常。<br>即時対応が必要。<br>バーンアウトあり。</div>
+        </div>
+        <div class="ne107-badge ne107-C">
+          <span class="ne107-sym">🔧</span>
+          <strong>C</strong>
+          <span class="ne107-name">Function Check（機能チェック）</span>
+          <div style="font-size:11px;margin-top:6px;font-weight:400;">作業中で出力が一時的に異常。<br>経過観察でよい。<br>バーンアウトなし。</div>
+        </div>
+        <div class="ne107-badge ne107-S">
+          <span class="ne107-sym">⚠️</span>
+          <strong>S</strong>
+          <span class="ne107-name">Out of Specification（仕様外）</span>
+          <div style="font-size:11px;margin-top:6px;font-weight:400;">仕様・プロセス条件から逸脱。<br>確認が必要。<br>バーンアウトなし。</div>
+        </div>
+        <div class="ne107-badge ne107-M">
+          <span class="ne107-sym">🔔</span>
+          <strong>M</strong>
+          <span class="ne107-name">Maintenance Required（保守要）</span>
+          <div style="font-size:11px;margin-top:6px;font-weight:400;">出力は正常だが能力限界に近い。<br>計画保全を実施。<br>バーンアウトなし。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>6.2 FLXA402 の診断項目と NE107 マッピング</h3>
+      <h4>pH/ORP 検出器エラー（ガラス膜・電極汚れの監視）</h4>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>エラー名称</th><th class="center">初期分類</th><th class="center">推奨変更</th><th>中央監視での活用</th></tr>
+          <tr><td>SENCOM 通信エラー</td><td class="center">F</td><td class="center">—</td><td>検出器接続断の即時検知</td></tr>
+          <tr><td>温度が高すぎる / 低すぎる</td><td class="center">S</td><td class="center">—</td><td>プロセス温度異常の検知</td></tr>
+          <tr><td>pH が高すぎる / 低すぎる</td><td class="center">S</td><td class="center">—</td><td>測定レンジ逸脱の検知</td></tr>
+          <tr><td><strong>Impedance 1 が高すぎる</strong></td><td class="center">S</td><td class="center"><strong>M</strong></td><td><strong>ガラス電極の劣化・破損の予兆検知 → 計画交換</strong></td></tr>
+          <tr><td><strong>Impedance 1 が低すぎる</strong></td><td class="center">S</td><td class="center"><strong>M</strong></td><td><strong>ガラス電極の短絡・浸水の検知</strong></td></tr>
+          <tr><td><strong>Impedance 2 が高すぎる</strong></td><td class="center">S</td><td class="center"><strong>M</strong></td><td><strong>比較電極の液絡部目詰まりの検知 → 清掃計画</strong></td></tr>
+          <tr><td><strong>Impedance 2 が低すぎる</strong></td><td class="center">S</td><td class="center"><strong>M</strong></td><td><strong>比較電極の異常検知</strong></td></tr>
+          <tr><td>検出器検知エラー</td><td class="center">F</td><td class="center">—</td><td>検出器未接続の検知</td></tr>
+          <tr><td>温度素子検知エラー</td><td class="center">F</td><td class="center">—</td><td>温度センサ断線の検知</td></tr>
+          <tr><td>校正時間超過</td><td class="center">N</td><td class="center">M</td><td>校正スケジュール管理（M に変更推奨）</td></tr>
+          <tr><td><strong>検出器の膜破損</strong></td><td class="center">N</td><td class="center"><strong>F</strong></td><td><strong>ガラス膜破損の即時検知（F に変更推奨）</strong></td></tr>
+          <tr><td>センサ使用環境エラー</td><td class="center">S</td><td class="center">—</td><td>使用条件逸脱の検知</td></tr>
+        </table>
+      </div>
+      <div class="callout purple">
+        <span class="icon">💡</span>
+        <div>
+          <strong>推奨設定変更のポイント：</strong><br>
+          NE107 分類は Holding Register（HR 0～）の bit 単位設定で変更可能。<br>
+          「Impedance 1/2 が高すぎる/低すぎる」→ <strong>M（Maintenance Required）</strong>に変更し、予防保全アラームとして活用。<br>
+          「検出器の膜破損」→ <strong>F（Failure）</strong>に変更し、即時対応を促す。
+        </div>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>6.3 PLC 側での診断情報の取り込み方</h3>
+      <h4>MELSEC D レジスタへのマッピング例（FLXA402 Addr:1）</h4>
+      <pre><span class="code-comment">// ===== FLXA402 #1 (Addr:1) NE107 診断ビット =====</span>
+<span class="code-comment">// Input Register 500 → MELSEC D500</span>
+<span class="code-key">IR 500</span> : <span class="code-val">F (Failure) ビットフィールド</span>        → <span class="code-key">D500</span>
+<span class="code-key">IR 502</span> : <span class="code-val">C (Function Check) ビットフィールド</span>  → <span class="code-key">D502</span>
+<span class="code-key">IR 504</span> : <span class="code-val">S (Out of Specification) ビットフィールド</span> → <span class="code-key">D504</span>
+<span class="code-key">IR 506</span> : <span class="code-val">M (Maintenance Required) ビットフィールド</span> → <span class="code-key">D506</span>
+
+<span class="code-comment">// ===== 検出器1-1 測定値（pH 検出器）=====</span>
+<span class="code-comment">// Input Register 1000 + 相対アドレス → MELSEC D レジスタ</span>
+<span class="code-key">IR 1004, 1005</span> : <span class="code-val">温度 (float)</span>          → <span class="code-key">D1004, D1005</span>
+<span class="code-key">IR 1006, 1007</span> : <span class="code-val">pH 値 (float)</span>         → <span class="code-key">D1006, D1007</span>
+<span class="code-key">IR 1008, 1009</span> : <span class="code-val">ORP (float)</span>           → <span class="code-key">D1008, D1009</span>
+<span class="code-key">IR 1016, 1017</span> : <span class="code-val">Impedance 1 (float)</span>   → <span class="code-key">D1016, D1017</span>  <span class="code-comment">← ガラス電極</span>
+<span class="code-key">IR 1018, 1019</span> : <span class="code-val">Impedance 2 (float)</span>   → <span class="code-key">D1018, D1019</span>  <span class="code-comment">← 比較電極</span>
+<span class="code-key">IR 1020, 1021</span> : <span class="code-val">不斉電位 (float)</span>      → <span class="code-key">D1020, D1021</span>
+<span class="code-key">IR 1022, 1023</span> : <span class="code-val">スロープ (float)</span>      → <span class="code-key">D1022, D1023</span></pre>
+
+      <h4>PLC ラダーロジック（診断アラーム処理）の考え方</h4>
+      <pre><span class="code-comment">// ===== NE107 診断アラーム処理 =====</span>
+<span class="code-key">IF</span> D500 <span class="code-val">≠ 0</span>  <span class="code-comment">→ 「Failure」アラーム発報（即時対応）</span>
+<span class="code-key">IF</span> D506 <span class="code-val">≠ 0</span>  <span class="code-comment">→ 「要メンテナンス」通知（計画保全）</span>
+
+<span class="code-comment">// ===== Impedance 監視（予防保全）=====</span>
+<span class="code-comment">// Impedance 1（ガラス電極）の正常範囲：50MΩ ～ 1GΩ（電極種別による）</span>
+<span class="code-key">IF</span> FLOAT(D1016,D1017) <span class="code-val">&gt; 1.0E9</span>  <span class="code-comment">→ 「ガラス電極劣化」予防保全通知</span>
+<span class="code-key">IF</span> FLOAT(D1016,D1017) <span class="code-val">&lt; 1.0E6</span>  <span class="code-comment">→ 「ガラス電極短絡/破損」Failure アラーム</span>
+
+<span class="code-comment">// Impedance 2（比較電極）の正常範囲：1kΩ ～ 50kΩ（電極種別による）</span>
+<span class="code-key">IF</span> FLOAT(D1018,D1019) <span class="code-val">&gt; 100E3</span> <span class="code-comment">→ 「液絡部目詰まり」予防保全通知</span>
+
+<span class="code-comment">// ===== 通信断監視 =====</span>
+<span class="code-comment">// タイムアウトカウンタ（連続3回タイムアウトで通信異常アラーム）</span>
+<span class="code-key">IF</span> Timeout_Count[1] <span class="code-val">&gt;= 3</span>  <span class="code-comment">→ 「FLXA402 #1 通信異常」アラーム発報</span></pre>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== SECTION 7 ===== -->
+<div class="section" id="s7">
+  <div class="section-header">
+    <div class="sec-num">7</div>
+    <h2>RS-485 マルチドロップ接続仕様</h2>
+  </div>
+  <div class="section-body">
+
+    <div class="subsection">
+      <h3>7.1 基本仕様</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>項目</th><th>仕様</th><th>備考</th></tr>
+          <tr><td>物理層規格</td><td>EIA/TIA-485（RS-485）</td><td>2線式半二重</td></tr>
+          <tr><td>最大接続台数</td><td><strong>31台/セグメント</strong></td><td>標準1ユニットロード時。マスタ含め32ノード</td></tr>
+          <tr><td>最大ケーブル長</td><td>1,200 m（9600bps時）/ 600 m（115200bps時）</td><td>FLXA402 仕様値</td></tr>
+          <tr><td>ケーブル種別</td><td>ツイストペアシールドケーブル（STP）</td><td>特性インピーダンス 100Ω以上推奨</td></tr>
+          <tr><td>終端抵抗</td><td>120Ω（バス両端に各1個）</td><td>ケーブル特性インピーダンスに合わせる</td></tr>
+          <tr><td>バイアス抵抗</td><td>390Ω ～ 1kΩ（プルアップ/プルダウン）</td><td>マスタ側に1箇所のみ設置</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>7.2 接続台数の考え方</h3>
+      <p style="margin-bottom:10px;">RS-485 規格では、1ユニットロード = 12kΩ の入力インピーダンスを基準とし、ドライバ出力能力から最大32ユニットロード（マスタ含む）= スレーブ最大31台が接続可能。</p>
+      <div class="arch">
+<span class="a-box">[マスタ: iQ-F]</span><span class="a-line">──┬──</span><span class="a-box">[FLXA402 #1]</span><span class="a-line">──</span><span class="a-box">[AXG #1]</span><span class="a-line">──</span><span class="a-box">[VY #1]</span><span class="a-line">──…──</span><span class="a-box">[計器 #31]</span>
+              <span class="a-line">│</span>                                                          <span class="a-line">│</span>
+          <span class="a-label">[120Ω]</span>                                                    <span class="a-label">[120Ω]</span>
+          <span class="a-label">終端抵抗</span>                                                  <span class="a-label">終端抵抗</span>
+          <span class="a-comment">（マスタ側）</span>                                              <span class="a-comment">（最遠端）</span>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>7.3 ポーリング時間の見積もり（9600bps）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>項目</th><th>値</th><th>備考</th></tr>
+          <tr><td>1台あたりのリクエスト送信時間</td><td>約 20 ms</td><td>9600bps / 標準フレーム長</td></tr>
+          <tr><td>1台あたりのレスポンス待ち時間</td><td>約 50 ms</td><td>FLXA402 IR レスポンス ≦ 50ms</td></tr>
+          <tr><td>通信間インターバル</td><td>100 ms</td><td>FLXA402 推奨（次リクエストまで ≧ 100ms）</td></tr>
+          <tr><td><strong>1台あたり合計</strong></td><td><strong>約 170 ms</strong></td><td>—</td></tr>
+          <tr><td><strong>10台で1巡</strong></td><td><strong>約 1.7 秒</strong></td><td>pH計・流量計等の緩やかなプロセスで十分</td></tr>
+          <tr><td><strong>31台で1巡</strong></td><td><strong>約 5.3 秒</strong></td><td>プロセス制御応答性要件（通常10秒以上）を満たす</td></tr>
+        </table>
+      </div>
+      <div class="callout info">
+        <span class="icon">ℹ️</span>
+        <div>高速応答が必要な制御ループ（100ms 以下）は Modbus RTU ではなく、4-20mA または Modbus TCP（Ethernet）を使用すること。pH 計・流量計・温調計のような緩やかなプロセスでは問題なし。</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== SECTION 8 ===== -->
+<div class="section" id="s8">
+  <div class="section-header">
+    <div class="sec-num">8</div>
+    <h2>実装時の注意事項（詳細）</h2>
+  </div>
+  <div class="section-body">
+
+    <!-- 8.1 極性 -->
+    <div class="subsection">
+      <h3>8.1 RS-485 極性の反転（最重要・最多トラブル原因）</h3>
+      <div class="callout danger">
+        <span class="icon">🚨</span>
+        <div><strong>横河電機と三菱電機では RS-485 の極性表記が逆である。</strong>これを間違えると通信が一切成立しない。現場での最も多いトラブル原因。三菱電機の GOT 接続マニュアル（GOT-D-0037）にも明記されている。</div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>メーカー</th><th>正論理（Mark / 非反転）</th><th>負論理（Space / 反転）</th><th>信号の意味</th></tr>
+          <tr>
+            <td><strong>横河電機</strong>（FLXA402 等）</td>
+            <td><strong>A（+）端子91</strong></td>
+            <td><strong>B（−）端子92</strong></td>
+            <td>TIA/EIA-485 の「A=非反転、B=反転」に準拠</td>
+          </tr>
+          <tr>
+            <td><strong>三菱電機</strong>（MELSEC）</td>
+            <td><strong>B（SDB / RDB）</strong></td>
+            <td><strong>A（SDA / RDA）</strong></td>
+            <td>端子台の印字は「A」「B」の場合あり（注意）</td>
+          </tr>
+        </table>
+      </div>
+      <h4>正しい接続方法</h4>
+      <div class="wiring">
+<span class="w-yokogawa">横河電機側（FLXA402）</span>          <span class="w-mitsubishi">三菱電機側（RJ71C24 CH2 等）</span>
+<span class="w-yokogawa">端子91  A（＋）</span>  <span class="w-wire">────────────────</span>  <span class="w-mitsubishi">SDB / RDB（B）</span>
+<span class="w-yokogawa">端子92  B（−）</span>  <span class="w-wire">────────────────</span>  <span class="w-mitsubishi">SDA / RDA（A）</span>
+<span class="w-yokogawa">端子93  GND   </span>  <span class="w-wire">────────────────</span>  <span class="w-mitsubishi">SG</span>
+<span class="w-yokogawa">端子94  SHLD  </span>  <span class="w-wire">────────────────</span>  <span class="w-comment">シールド（片端接地）</span>
+<span class="w-yokogawa">端子95  終端   </span>  <span class="w-comment">← バス末端の機器のみ短絡（120Ω 内蔵終端抵抗を有効化）</span>
+
+<span class="w-warn">⚠ 通信が繋がらない場合、まず A/B を入れ替えて試す。</span>
+<span class="w-comment">  RS-485 は極性を逆にしても機器が壊れることはなく、単に通信が成立しないだけ。</span>
+      </div>
+    </div>
+
+    <!-- 8.2 終端抵抗 -->
+    <div class="subsection">
+      <h3>8.2 終端抵抗の設定</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>位置</th><th>設定方法</th><th>注意</th></tr>
+          <tr><td>バス始端（マスタ側）</td><td>MELSEC 通信ユニットの終端抵抗スイッチを ON</td><td>—</td></tr>
+          <tr><td>バス終端（最遠端の計器）</td><td>FLXA402: 端子95を短絡 / AXG: DIP スイッチ / VY: 本体設定</td><td>最遠端の1台のみ</td></tr>
+          <tr><td>中間の計器</td><td><strong>終端抵抗は OFF にすること</strong></td><td>ON にすると並列抵抗で値が下がりすぎ、ドライバが過負荷</td></tr>
+        </table>
+      </div>
+      <div class="callout warn">
+        <span class="icon">⚠️</span>
+        <div>
+          <strong>よくある失敗：</strong><br>
+          ・全スレーブで終端を ON → 並列抵抗で値が下がりすぎ、ドライバが過負荷<br>
+          ・終端を1箇所も入れない → 長距離で波形が乱れ、間欠的な通信エラー<br>
+          ・中間ノードで終端 ON → バスのインピーダンス不整合
+        </div>
+      </div>
+    </div>
+
+    <!-- 8.3 バイアス抵抗 -->
+    <div class="subsection">
+      <h3>8.3 バイアス抵抗（プルアップ/プルダウン）</h3>
+      <p style="margin-bottom:10px;">RS-485 バスはアイドル状態（誰も送信していない状態）で信号レベルが不定になる。これを防ぐためにバイアス抵抗が必要。</p>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>項目</th><th>内容</th></tr>
+          <tr><td>目的</td><td>アイドル時にバスをマーク状態（論理1）に保持し、誤受信を防止</td></tr>
+          <tr><td>設置箇所</td><td><strong>マスタ側に1箇所のみ</strong></td></tr>
+          <tr><td>RJ71C24</td><td>内蔵バイアス抵抗あり（設定で有効化）</td></tr>
+          <tr><td>VY シリーズ</td><td>ラインプルアップ/プルダウンの ON/OFF 設定が本体にあり</td></tr>
+          <tr><td>FLXA402</td><td>外付けで対応（通常はマスタ側で対応するため不要）</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- 8.4 通信パラメータ -->
+    <div class="subsection">
+      <h3>8.4 通信パラメータの統一</h3>
+      <div class="callout danger">
+        <span class="icon">🚨</span>
+        <div>同一 RS-485 バス上の<strong>全機器で以下を完全に一致</strong>させること。1台でも設定が異なるとバス全体に影響する可能性がある。</div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>パラメータ</th><th>推奨設定</th><th>注意事項</th></tr>
+          <tr><td>伝送速度</td><td><strong>9600 bps</strong>（混在時）</td><td>VY シリーズは最大 19200 bps。混在時は全機器を最低速度に合わせる</td></tr>
+          <tr><td>データビット</td><td><strong>8 bit</strong></td><td>Modbus RTU 標準。変更不可</td></tr>
+          <tr><td>パリティ</td><td><strong>偶数（Even）</strong></td><td>横河電機製品の初期値も多くが Even</td></tr>
+          <tr><td>ストップビット</td><td><strong>1 bit</strong>（偶数/奇数パリティ時）</td><td>パリティなしの場合は 2 bit（Modbus RTU 規格）</td></tr>
+          <tr><td>転送モード</td><td><strong>RTU</strong></td><td>ASCII 対応機器もあるが RTU が標準</td></tr>
+          <tr><td>アドレス</td><td>各機器で一意の値（1 ～ 247）</td><td>重複すると通信衝突が発生</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- 8.5 ケーブル -->
+    <div class="subsection">
+      <h3>8.5 ケーブル仕様と布設</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>項目</th><th>推奨仕様</th><th>理由</th></tr>
+          <tr><td>ケーブル種別</td><td><strong>シールド付きツイストペアケーブル（STP）</strong></td><td>ノイズ耐性確保</td></tr>
+          <tr><td>芯線</td><td>AWG24（0.2mm²）以上</td><td>電圧降下・抵抗値の確保</td></tr>
+          <tr><td>特性インピーダンス</td><td><strong>100Ω 以上</strong></td><td>AXG 仕様書に明記</td></tr>
+          <tr><td>シールド接地</td><td><strong>片端接地</strong>（マスタ側）</td><td>両端接地するとグランドループによるノイズ発生</td></tr>
+          <tr><td>最大ケーブル長</td><td>9600bps: 1,200m / 115200bps: 600m</td><td>FLXA402 仕様値</td></tr>
+          <tr><td>配線トポロジ</td><td><strong>デイジーチェーン（バス型）</strong></td><td>スター型は不可</td></tr>
+          <tr><td>スタブ長</td><td><strong>30cm 以内</strong></td><td>長いスタブは信号反射の原因</td></tr>
+          <tr><td>動力線との離隔</td><td>300mm 以上</td><td>電磁誘導ノイズ防止</td></tr>
+        </table>
+      </div>
+      <div class="arch">
+<span class="a-comment">【正しい：デイジーチェーン（バス型）】</span>
+<span class="a-box">[マスタ]</span><span class="a-line">──</span><span class="a-box">[スレーブ1]</span><span class="a-line">──</span><span class="a-box">[スレーブ2]</span><span class="a-line">──</span><span class="a-box">[スレーブ3]</span>
+
+<span class="a-comment">【間違い：スター型（スタブ配線）】</span>
+                    <span class="a-box">[スレーブ1]</span>
+                   <span class="a-line">╱</span>
+<span class="a-box">[マスタ]</span><span class="a-line">──分岐点</span>
+                   <span class="a-line">╲</span>
+                    <span class="a-box">[スレーブ2]</span>
+<span class="a-comment">← スタブが長いと信号反射が発生し、通信エラーの原因になる</span>
+      </div>
+    </div>
+
+    <!-- 8.6 フェイルセーフ -->
+    <div class="subsection">
+      <h3>8.6 フェイルセーフ（通信断時の動作設計）</h3>
+      <p style="margin-bottom:10px;">Modbus 通信が途絶した場合の各機器の動作を<strong>事前に設計・設定</strong>しておく必要がある。</p>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>機器</th><th>通信断時の動作</th><th>推奨設定</th></tr>
+          <tr><td>FLXA402</td><td>通信断でも測定・4-20mA 出力は継続（独立動作）</td><td>マスタ側でタイムアウト検知 → アラーム発報</td></tr>
+          <tr><td>UTAdvanced</td><td>通信断時の出力動作（保持/安全値/手動）を設定可能</td><td>プロセスに応じて「出力保持」or「安全値出力」</td></tr>
+          <tr><td>YS1700</td><td>コンピュータモード時、通信断でローカルモードに自動切替</td><td>DDC/SPC モード使用時は切替動作を事前確認</td></tr>
+          <tr><td>MELSEC iQ-R</td><td>RJ71C24 の Modbus 通信タイムアウト設定</td><td>応答タイムアウト：1000ms 程度、リトライ：3回</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- 8.7 FLXA402 固有 -->
+    <div class="subsection">
+      <h3>8.7 FLXA402 固有の注意事項</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>項目</th><th>内容</th></tr>
+          <tr><td>RS485 選択</td><td>形名コードでデジタル通信 <strong>-R</strong> を選択すること</td></tr>
+          <tr><td>Ethernet 選択</td><td>形名コードでデジタル通信 <strong>-E</strong> を選択すること</td></tr>
+          <tr><td>同時使用不可</td><td>RS485 と Ethernet は<strong>排他選択</strong>（同時使用不可）</td></tr>
+          <tr><td>設定変更時</td><td>RS485 通信中の設定変更は Bluetooth または HMI から行う</td></tr>
+          <tr><td>マスタ数</td><td>RS485: 1マスタのみ / Ethernet: 2マスタまで</td></tr>
+          <tr><td>SA11 複数接続</td><td>SENCOM SA を複数接続する場合、各 SA の MODBUS アドレスを個別設定</td></tr>
+          <tr><td>バイトオーダー</td><td>float は Big Endian（AB CD 順）。MELSEC 側でワードスワップ設定に注意</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- 8.8 雷サージ -->
+    <div class="subsection">
+      <h3>8.8 雷サージ・ノイズ対策</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>項目</th><th>推奨対策</th></tr>
+          <tr><td>サージプロテクタ</td><td>建屋引込み部に RS-485 用 SPD（サージ保護デバイス）を設置</td></tr>
+          <tr><td>屋外配線</td><td>金属管（コンジット）内に収納</td></tr>
+          <tr><td>接地</td><td>D 種接地（100Ω 以下）。シールドは片端接地</td></tr>
+          <tr><td>動力線との交差</td><td>やむを得ない場合は直角に交差させる</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== SECTION 9 ===== -->
+<div class="section" id="s9">
+  <div class="section-header">
+    <div class="sec-num">9</div>
+    <h2>横河電機 他シリーズとの親和性</h2>
+  </div>
+  <div class="section-body">
+
+    <div class="subsection">
+      <h3>9.1 親和性評価一覧</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>シリーズ</th><th class="center">MELSEC 接続</th><th class="center">同一バス混在</th><th class="center">診断情報取得</th><th>主な注意点</th></tr>
+          <tr>
+            <td><strong>FLXA402</strong>（液分析計）</td>
+            <td class="center"><span class="tag-ok">◎</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td>RS485 と Ethernet は排他選択</td>
+          </tr>
+          <tr>
+            <td><strong>AXG</strong>（電磁流量計）</td>
+            <td class="center"><span class="tag-ok">◎</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td>電極付着診断あり。GOT 動作確認済み</td>
+          </tr>
+          <tr>
+            <td><strong>VY シリーズ</strong>（渦流量計）</td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td><strong>最大 19200bps</strong>。混在時は全機器を 19200bps 以下に統一</td>
+          </tr>
+          <tr>
+            <td><strong>UTAdvanced</strong>（調節計）</td>
+            <td class="center"><span class="tag-ok">◎</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td>8点アラーム・CT 入力。GOT 動作確認済み</td>
+          </tr>
+          <tr>
+            <td><strong>GA10</strong>（データロギング）</td>
+            <td class="center"><span class="tag-warn">△</span></td>
+            <td class="center"><span class="tag-ng">×</span></td>
+            <td class="center">—</td>
+            <td>Modbus <strong>マスタ</strong>として動作。MELSEC と同一バス不可</td>
+          </tr>
+          <tr>
+            <td><strong>UTシリーズ</strong>（温調計）</td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td>31台/バス。GOT 動作確認済み</td>
+          </tr>
+          <tr>
+            <td><strong>YSシリーズ</strong>（シングルループ）</td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td>32台/バス。GOT1000/2000 動作確認済み</td>
+          </tr>
+          <tr>
+            <td><strong>FAM3 / STARDOM</strong></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center"><span class="tag-ok">○</span></td>
+            <td class="center">—</td>
+            <td>マスタ/スレーブ両対応。中間ゲートウェイとして活用可能</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>9.2 GA10 の特殊性と運用パターン</h3>
+      <p style="margin-bottom:10px;">GA10 は Modbus <strong>マスタ</strong>として動作するため、MELSEC（同じくマスタ）と同一 RS-485 バス上には配置できない。</p>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>パターン</th><th>構成</th><th>メリット</th><th>デメリット</th></tr>
+          <tr>
+            <td>A</td>
+            <td>GA10 と MELSEC を別バスに分離（計器側は2ポート必要）</td>
+            <td>GA10 の記録機能をそのまま活用</td>
+            <td>計器に2ポート必要。コスト増</td>
+          </tr>
+          <tr>
+            <td><strong>B（推奨）</strong></td>
+            <td>GA10 を Modbus TCP で MELSEC 経由のデータを記録</td>
+            <td>既存 LAN を活用。計器への接続は MELSEC のみ</td>
+            <td>GA10 の Modbus TCP 設定が必要</td>
+          </tr>
+          <tr>
+            <td>C</td>
+            <td>GA10 を使用せず、MELSEC + GOT で記録機能を代替</td>
+            <td>システムをシンプルに統合</td>
+            <td>GOT の記録容量・機能を確認要</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== SECTION 10 ===== -->
+<div class="section" id="s10">
+  <div class="section-header">
+    <div class="sec-num">10</div>
+    <h2>GX Works3 通信設定（次ステップ）</h2>
+  </div>
+  <div class="section-body">
+
+    <div class="subsection">
+      <h3>10.1 RJ71C24 での Modbus RTU マスタ設定手順</h3>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <strong>ユニットパラメータ設定（GX Works3）</strong>
+            プロジェクト → パラメータ → ユニットパラメータ → RJ71C24 を選択。<br>
+            CH2 を RS-485 モードに設定。伝送速度: 9600bps / パリティ: 偶数 / データビット: 8 / ストップビット: 1
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <strong>定型データ通信設定（Modbus デバイス割付）</strong>
+            横河機器の Modbus アドレス（3xxxx = Input Register / 4xxxx = Holding Register）を MELSEC の D レジスタにマッピング。
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <strong>定周期ポーリング設定</strong>
+            スキャン周期: 500ms ～ 1000ms / タイムアウト: 3000ms / リトライ: 3回
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <strong>通信異常監視ロジック（ラダー）</strong>
+            タイムアウトカウンタを実装し、連続3回タイムアウトで通信異常アラームを発報。
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-body">
+            <strong>HMI（GOT）画面設計</strong>
+            測定値トレンド表示 / NE107 診断アイコン表示 / Impedance・付着レベルのゲージ表示
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>10.2 Modbus アドレス変換の考え方</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>Modbus 規格</th><th>アドレス表記</th><th>Function Code</th><th>MELSEC 側</th></tr>
+          <tr><td>Coil</td><td>0xxxx（00001 ～）</td><td>0x01 / 0x05 / 0x0F</td><td>M レジスタ等</td></tr>
+          <tr><td>Discrete Input</td><td>1xxxx（10001 ～）</td><td>0x02</td><td>M レジスタ等</td></tr>
+          <tr><td>Input Register</td><td>3xxxx（30001 ～）</td><td>0x04</td><td>D レジスタ（読出し専用）</td></tr>
+          <tr><td>Holding Register</td><td>4xxxx（40001 ～）</td><td>0x03 / 0x06 / 0x10</td><td>D レジスタ（読書き）</td></tr>
+        </table>
+      </div>
+      <pre><span class="code-comment">// Modbus アドレス変換例（FLXA402 Addr:1）</span>
+<span class="code-comment">// Input Register 1006 (pH値) → FC 0x04 で読出し</span>
+<span class="code-comment">// Modbus アドレス: 31007（1-indexed）または 1006（0-indexed）</span>
+<span class="code-comment">// MELSEC D レジスタ: D1006, D1007（float = 2ワード）</span>
+
+<span class="code-comment">// RJ71C24 定型データ通信設定例</span>
+<span class="code-key">スレーブアドレス</span>: <span class="code-val">1</span>
+<span class="code-key">ファンクションコード</span>: <span class="code-val">04H（Read Input Registers）</span>
+<span class="code-key">先頭アドレス</span>: <span class="code-val">1004H（0-indexed: 1004）</span>  <span class="code-comment">← 温度から読出し開始</span>
+<span class="code-key">点数</span>: <span class="code-val">20</span>  <span class="code-comment">← 温度(2) + pH(2) + ORP(2) + ... + Impedance1(2) + Impedance2(2) = 20ワード</span>
+<span class="code-key">格納先</span>: <span class="code-val">D1004</span>  <span class="code-comment">← D1004 ～ D1023 に格納</span></pre>
+    </div>
+
+    <div class="subsection">
+      <h3>10.3 RJ71EN71 での Modbus TCP 設定</h3>
+      <p style="margin-bottom:10px;">簡易デバイス通信機能を使用し、Modbus TCP 対応機器（FLXA402 -E / AXG / UTAdvanced）と直接通信。</p>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>設定項目</th><th>設定値</th></tr>
+          <tr><td>接続先 IP アドレス</td><td>各機器の IP アドレス（例: 192.168.1.10）</td></tr>
+          <tr><td>ポート番号</td><td>502（Modbus TCP 固定）</td></tr>
+          <tr><td>プロトコル</td><td>Modbus TCP</td></tr>
+          <tr><td>読出しレジスタ範囲</td><td>Input Register / Holding Register の必要範囲を指定</td></tr>
+          <tr><td>D レジスタへのマッピング</td><td>自動マッピング（GX Works3 の簡易デバイス通信設定で指定）</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== SECTION 11 ===== -->
+<div class="section" id="s11">
+  <div class="section-header">
+    <div class="sec-num">11</div>
+    <h2>参考資料・リファレンス</h2>
+  </div>
+  <div class="section-body">
+
+    <div class="subsection">
+      <h3>11.1 横河電機 技術資料</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>資料番号</th><th>タイトル</th><th>内容</th></tr>
+          <tr><td>TI 12A01F01-62JA（5th Ed.）</td><td>FLXA402 MODBUS 通信</td><td>Modbus レジスタマップ、エラー一覧、タイミング仕様</td></tr>
+          <tr><td>IM 12A01F01-03JA（8th Ed.）</td><td>FLXA402 変換器操作編</td><td>操作・設定手順、NE107 エラー設定変更方法</td></tr>
+          <tr><td>GS 12A01F01-01JA</td><td>FLXA402 一般仕様書</td><td>形名コード（-R/-E）、配線図、仕様</td></tr>
+          <tr><td>GS 12A01F00-01JA</td><td>SA11/WU11/WE10 仕様書</td><td>SENCOM アダプタ仕様</td></tr>
+          <tr><td>IM 01E21A02-05EN</td><td>AXG/AXW Modbus 通信</td><td>電磁流量計 Modbus レジスタマップ</td></tr>
+          <tr><td>IM 01F07A02-03EN</td><td>VY シリーズ Modbus 通信</td><td>渦流量計 Modbus レジスタマップ</td></tr>
+          <tr><td>IM 05P07A01-01JA</td><td>UTAdvanced 通信インタフェース</td><td>調節計 Modbus レジスタマップ、アラーム設定</td></tr>
+          <tr><td>IM 01B08J02-01JA</td><td>YS1000 通信インタフェース</td><td>シングルループコントローラ Modbus 仕様</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>11.2 三菱電機 関連マニュアル</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>マニュアル</th><th>内容</th></tr>
+          <tr><td>MELSEC iQ-R シリアルコミュニケーションユニット ユーザーズマニュアル</td><td>RJ71C24 の Modbus RTU 設定、定型データ通信</td></tr>
+          <tr><td>MELSEC iQ-R Ethernet ユニット ユーザーズマニュアル</td><td>RJ71EN71 の簡易デバイス通信（Modbus TCP）</td></tr>
+          <tr><td>MELSEC iQ-F FX5 ユーザーズマニュアル（通信編）</td><td>FX5U 内蔵 RS-485 / FX5-485ADP の Modbus 設定</td></tr>
+          <tr><td>GX Works3 オペレーティングマニュアル</td><td>プログラミング・パラメータ設定</td></tr>
+          <tr><td>GOT2000 MODBUS 接続動作確認機器一覧（GOT-D-0070）</td><td>横河電機製品との GOT 接続確認済み機器一覧</td></tr>
+          <tr><td>GOT1000 MODBUS 接続動作確認機器一覧（GOT-D-0037）</td><td>極性反転に関する注意事項が明記</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>11.3 外部参考リソース</h3>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>URL / 出典</th><th>内容</th></tr>
+          <tr><td>melsc.co.jp（SWL90-R4MD 仕様）</td><td>Modbus 無線機器の 31台制限仕様</td></tr>
+          <tr><td>manualslib.com（VY Series）</td><td>VY シリーズ デジタルマニュアル（英語）</td></tr>
+          <tr><td>kirikuzudo.sblo.jp</td><td>MELSEC iQ-R（RJ71C24）Modbus RTU 接続事例</td></tr>
+          <tr><td>mitsubishielectric.co.jp（RJ71EN71 更新情報）</td><td>RJ71EN71 簡易デバイス通信の横河電機製品対応情報</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== REVISION ===== -->
+<div class="section">
+  <div class="section-header" style="background: linear-gradient(90deg, #4a5568 0%, #718096 100%);">
+    <div class="sec-num" style="background:rgba(255,255,255,0.2);">改</div>
+    <h2>改訂履歴</h2>
+  </div>
+  <div class="section-body">
+    <div class="tbl-wrap">
+      <table>
+        <tr><th class="center">版</th><th>日付</th><th>内容</th><th>作成者</th></tr>
+        <tr><td class="center">1.0</td><td>2026-02-20</td><td>初版作成。技術検討結果の統合（全11章）</td><td>西川計測 ソフトウェア開発部</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main-content -->
+
+<!-- ===== FOOTER ===== -->
+<div class="doc-footer">
+  <strong>西川計測株式会社 ソフトウェア開発部</strong><br>
+  文書番号: NKS-MODBUS-2026-001 ／ Rev. 1.0 ／ 2026年2月20日<br>
+  本文書は各メーカーの公式技術資料に基づいています。実装時は最新版のマニュアルを必ず確認してください。
+</div>
+
+</body>
+</html>
